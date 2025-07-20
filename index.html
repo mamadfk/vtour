@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تور مجازی با Pannellum</title>
+
+    <!-- ۱. وارد کردن فایل‌های CSS و JS کتابخانه Pannellum از CDN -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"/>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+
+    <style>
+        /* تنظیمات اصلی صفحه برای نمایش تمام‌صفحه */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Vazirmatn', sans-serif; /* استفاده از یک فونت فارسی خوانا */
+        }
+        
+        /* استایل برای کانتینر نمایشگر پانوراما */
+        #panorama-container {
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* [اختیاری] استایل سفارشی برای ظاهر Hotspot ها (نقاط ناوبری) */
+        /* این کلاس به صورت خودکار توسط Pannellum به Hotspot ها اضافه می‌شود */
+        .pnlm-hotspot-base .pnlm-tooltip {
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            border-radius: 5px;
+            padding: 5px 10px;
+            font-size: 14px;
+            text-shadow: 1px 1px 2px black;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ۲. یک عنصر div خالی که Pannellum تور مجازی را در آن رندر می‌کند -->
+    <div id="panorama-container"></div>
+
+    <script>
+        // ۳. پیکربندی و راه‌اندازی تور مجازی Pannellum
+        pannellum.viewer('panorama-container', {
+            // تنظیمات پیش‌فرض برای کل تور
+            "default": {
+                "firstScene": "yard",           // مشخص کردن کلید صحنه‌ای که تور با آن شروع می‌شود
+                "author": "نام شما",            // نام سازنده تور (اختیاری)
+                "autoLoad": true,               // بارگذاری خودکار صحنه اول پس از باز شدن صفحه
+                "sceneFadeDuration": 1500,      // مدت زمان محو شدن بین صحنه‌ها (به میلی‌ثانیه)
+                "compass": true,                // نمایش قطب‌نما در گوشه تصویر
+                "northOffset": 180,             // تنظیم جهت شمال برای قطب‌نما
+                "hotSpotDebug": true          // اگر true باشد، با کلیک روی تصویر مختصات pitch و yaw را در کنسول نمایش می‌دهد (برای پیدا کردن جای Hotspot عالی است)
+            },
+
+            // تعریف تمام مکان‌ها (صحنه‌ها) و اتصالات بین آن‌ها
+            "scenes": {
+                // صحنه اول: حیاط
+                "yard": {
+                    "title": "حیاط", // عنوانی که در گوشه تصویر نمایش داده می‌شود
+                    "hfov": 110,     // میدان دید افقی (Horizontal Field of View)
+                    "pitch": -10,    // زاویه دید عمودی اولیه (نگاه به بالا یا پایین)
+                    "yaw": 180,      // زاویه دید افقی اولیه (چرخش به چپ یا راست)
+                    "type": "equirectangular", // نوع تصویر پانوراما
+                    "panorama": "1.jpg", // آدرس تصویر پانوراما
+
+                    // نقاط ناوبری (Hotspots) برای این صحنه
+                    "hotSpots": [
+                        {
+                            "pitch": -2.5,
+                            "yaw": 3,
+                            "type": "scene",          // نوع Hotspot: برای جابجایی بین صحنه‌ها
+                            "text": "ورود به ساختمان", // متنی که با هاور کردن موس نمایش داده می‌شود
+                            "sceneId": "entrance"     // کلید صحنه‌ای که با کلیک به آن منتقل می‌شویم
+                        },
+                        {
+                            "pitch": -1,
+                            "yaw": 95,
+                            "type": "scene",
+                            "text": "اتاق نگهبانی",
+                            "sceneId": "security_room"
+                        }
+                    ]
+                },
+
+                // صحنه دوم: ورودی
+                "entrance": {
+                    "title": "ورودی ساختمان",
+                    "hfov": 110,
+                    "yaw": 0,
+                    "type": "equirectangular",
+                    "panorama": "2.jpg",
+                    "hotSpots": [
+                        {
+                            "pitch": -2,
+                            "yaw": 180,
+                            "type": "scene",
+                            "text": "بازگشت به حیاط",
+                            "sceneId": "yard"
+                        },
+                        {
+                            "pitch": -5,
+                            "yaw": 1,
+                            "type": "scene",
+                            "text": "ورود به پذیرایی",
+                            "sceneId": "living_room"
+                        }
+                    ]
+                },
+
+                // صحنه سوم: اتاق نگهبانی
+                "security_room": {
+                    "title": "اتاق نگهبانی",
+                    "hfov": 110,
+                    "yaw": 0,
+                    "type": "equirectangular",
+                    "panorama": "3.jpg",
+                    "hotSpots": [
+                        {
+                            "pitch": -1.5,
+                            "yaw": -90,
+                            "type": "scene",
+                            "text": "بازگشت به حیاط",
+                            "sceneId": "yard"
+                        }
+                    ]
+                },
+                
+                // صحنه چهارم: پذیرایی
+                "living_room": {
+                    "title": "پذیرایی",
+                    "hfov": 110,
+                    "yaw": 0,
+                    "type": "equirectangular",
+                    "panorama": "1.jpg",
+                    "hotSpots": [
+                        {
+                            "pitch": -10,
+                            "yaw": 180,
+                            "type": "scene",
+                            "text": "بازگشت به ورودی",
+                            "sceneId": "entrance"
+                        }
+                        // می‌توانید Hotspot های دیگری برای رفتن به اتاق خواب و... اینجا اضافه کنید
+                    ]
+                }
+            }
+        });
+    </script>
+</body>
+</html>
