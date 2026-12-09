@@ -444,16 +444,21 @@
                 // جلوگیری از باز شدن مودال هنگام کشیدن تصویر
                 if (Math.hypot(event.clientX - downX, event.clientY - downY) > 6) return;
 
-                // جلوگیری از باز شدن مودال هنگام کلیک روی دکمه‌ها یا نقاط اتصال موجود
+                // جلوگیری از باز شدن مودال فقط هنگام کلیک روی دکمه‌های کنترل یا نقاط اتصال موجود
                 if (
-                    event.target.closest('.pnlm-hotspot-base') ||
-                    event.target.closest('.pnlm-controls-container') ||
-                    event.target.closest('.pnlm-ui')
+                    event.target &&
+                    (
+                        event.target.closest('.pnlm-hotspot-base') ||
+                        event.target.closest('.pnlm-controls-container') ||
+                        event.target.closest('.pnlm-control') ||
+                        event.target.closest('.pnlm-about-msg')
+                    )
                 ) {
                     return;
                 }
 
                 if (Object.keys(tourConfig.scenes).length < 2) {
+                    alert('برای ساخت نقطه اتصال، ابتدا حداقل ۲ صحنه اضافه کنید!');
                     return;
                 }
 
