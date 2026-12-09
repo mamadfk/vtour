@@ -3,184 +3,529 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ابزار ساخت تور مجازی (نسخه بهینه)</title>
+    <title>ابزار ساخت تور مجازی (نسخه بهینه و اصلاح‌شده)</title>
 
-    <!-- وارد کردن کتابخانه Pannellum -->
+    <!-- فونت وزیرمتن -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+
+    <!-- کتابخانه Pannellum -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"/>
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
 
     <style>
-        /* CSS بدون تغییر باقی می‌ماند - همان استایل قبلی */
-        body { font-family: 'Vazirmatn', sans-serif; display: flex; height: 100vh; margin: 0; background-color: #f0f2f5; }
-        #controls { width: 350px; padding: 20px; background-color: #ffffff; overflow-y: auto; border-left: 2px solid #ddd; display: flex; flex-direction: column; }
-        #viewer { flex-grow: 1; background-color: #333; }
-        #panorama-preview { width: 100%; height: 100%; }
-        h2, h3 { color: #333; border-bottom: 2px solid #4a90e2; padding-bottom: 5px; }
-        .control-group { margin-bottom: 20px; }
-        button { background-color: #4a90e2; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-size: 16px; width: 100%; transition: background-color 0.3s; }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Vazirmatn', Tahoma, sans-serif;
+            display: flex;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f2f5;
+            overflow: hidden;
+        }
+        #controls {
+            width: 360px;
+            min-width: 320px;
+            padding: 20px;
+            background-color: #ffffff;
+            overflow-y: auto;
+            border-left: 2px solid #ddd;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        #viewer {
+            flex-grow: 1;
+            background-color: #222;
+            position: relative;
+        }
+        #panorama-preview {
+            width: 100%;
+            height: 100%;
+            direction: ltr;
+        }
+        .pnlm-tooltip span {
+            direction: rtl;
+            font-family: 'Vazirmatn', Tahoma, sans-serif;
+        }
+        h2, h3 {
+            color: #333;
+            border-bottom: 2px solid #4a90e2;
+            padding-bottom: 6px;
+            margin-top: 0;
+        }
+        .control-group { margin-bottom: 5px; }
+        label { font-size: 14px; font-weight: bold; color: #444; }
+        input[type="text"], select, input[type="file"] {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            margin-bottom: 12px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-family: inherit;
+        }
+        button {
+            background-color: #4a90e2;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 15px;
+            font-family: inherit;
+            width: 100%;
+            transition: background-color 0.2s;
+        }
         button:hover { background-color: #357abd; }
         button.export { background-color: #4caf50; }
         button.export:hover { background-color: #45a049; }
-        input[type="text"], select, input[type="file"] { width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
-        .scene-list-item { background-color: #e9e9e9; padding: 10px; margin-bottom: 5px; border-radius: 4px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
-        .scene-list-item.active { background-color: #4a90e2; color: white; font-weight: bold; }
-        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
-        .modal-content { background-color: white; padding: 30px; border-radius: 10px; width: 400px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
-        #click-instruction { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(255, 200, 0, 0.9); color: #333; padding: 10px 20px; border-radius: 5px; z-index: 50; display: none; font-weight: bold; }
+
+        .list-item {
+            background-color: #eef1f5;
+            padding: 8px 10px;
+            margin-bottom: 6px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        .scene-list-item { cursor: pointer; }
+        .scene-list-item.active {
+            background-color: #4a90e2;
+            color: white;
+            font-weight: bold;
+        }
+        .delete-btn {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            width: 26px;
+            height: 26px;
+            padding: 0;
+            font-size: 14px;
+            line-height: 26px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .delete-btn:hover { background-color: #c0392b; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.55);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 25px;
+            border-radius: 10px;
+            width: 380px;
+            max-width: 90%;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        #click-instruction {
+            position: absolute;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 204, 0, 0.92);
+            color: #222;
+            padding: 8px 18px;
+            border-radius: 6px;
+            z-index: 50;
+            display: none;
+            font-weight: bold;
+            font-size: 14px;
+            pointer-events: none;
+            text-align: center;
+        }
+        .hint-box {
+            font-size: 12px;
+            color: #666;
+            background: #f8f9fa;
+            border: 1px dashed #ccc;
+            padding: 8px;
+            border-radius: 5px;
+            line-height: 1.6;
+        }
     </style>
 </head>
 <body>
-    <!-- HTML پنل کنترل و پیش‌نمایش بدون تغییر باقی می‌ماند -->
     <div id="controls">
         <h2>سازنده تور مجازی</h2>
+
         <div class="control-group">
             <h3>۱. افزودن صحنه جدید</h3>
             <form id="add-scene-form">
                 <label for="scene-name">نام صحنه:</label>
-                <input type="text" id="scene-name" required>
-                <br><br>
-                <label for="scene-image">انتخاب عکس از پوشه assets:</label>
-                <input type="file" id="scene-image" accept="image/jpeg, image/png" required>
-                <br><br>
+                <input type="text" id="scene-name" placeholder="مثلاً: پذیرایی" required>
+
+                <label for="scene-image">انتخاب عکس ۳۶۰ درجه (از پوشه assets):</label>
+                <input type="file" id="scene-image" accept="image/jpeg, image/png, image/webp" required>
+
                 <button type="submit">افزودن صحنه</button>
             </form>
         </div>
+
         <div class="control-group">
             <h3>۲. لیست صحنه‌ها</h3>
-            <div id="scene-list"><p>هنوز صحنه‌ای اضافه نشده است.</p></div>
+            <div id="scene-list"><p style="color:#777; font-size:13px;">هنوز صحنه‌ای اضافه نشده است.</p></div>
         </div>
-        <p id="click-instruction-text" style="color: #c0392b; font-weight: bold; text-align: center;"></p>
+
+        <div class="control-group" id="hotspot-list-group" style="display:none;">
+            <h3>۳. نقاط اتصال صحنه فعلی</h3>
+            <div id="hotspot-list"></div>
+        </div>
+
+        <p id="click-instruction-text" style="color: #c0392b; font-weight: bold; font-size: 13px; text-align: center; margin: 0;"></p>
+
         <div style="margin-top: auto;">
-             <h3>۳. خروجی نهایی</h3>
+            <h3>۴. خروجی نهایی</h3>
+            <div class="hint-box" style="margin-bottom: 10px;">
+                فایل خروجی برای نمایش عکس‌ها به پوشه <strong>assets</strong> در کنار خود نیاز دارد و باید روی سرور (مثل Live Server یا هاست) اجرا شود.
+            </div>
             <button id="export-btn" class="export">ذخیره تور مجازی (فایل HTML)</button>
         </div>
     </div>
+
     <div id="viewer">
         <div id="panorama-preview"></div>
-        <div id="click-instruction">برای افزودن نقطه اتصال (Hotspot) روی تصویر کلیک کنید.</div>
+        <div id="click-instruction"></div>
     </div>
+
     <div id="hotspot-modal" class="modal">
         <div class="modal-content">
             <h3>افزودن نقطه اتصال (Hotspot)</h3>
             <form id="hotspot-form">
                 <label for="hotspot-text">متن راهنما:</label>
-                <input type="text" id="hotspot-text" placeholder="مثلا: برو به پذیرایی" required>
-                <br><br>
+                <input type="text" id="hotspot-text" placeholder="مثلاً: برو به پذیرایی" required>
+
                 <label for="hotspot-target">اتصال به صحنه:</label>
                 <select id="hotspot-target" required></select>
-                <br><br>
+
                 <button type="submit">ذخیره Hotspot</button>
-                <button type="button" id="cancel-hotspot" style="background-color: #999; margin-top: 10px;">انصراف</button>
+                <button type="button" id="cancel-hotspot" style="background-color: #888; margin-top: 8px;">انصراف</button>
             </form>
         </div>
     </div>
 
     <script>
-        // دیتابیس اصلی تور در حافظه
-        let tourConfig = { default: {}, scenes: {} };
+        const tourConfig = {
+            default: {
+                firstScene: '',
+                autoLoad: true
+            },
+            scenes: {}
+        };
+
+        const previewUrls = {};
         let viewer = null;
         let currentSceneKey = null;
         let tempHotspotCoords = null;
+        let downX = 0;
+        let downY = 0;
 
-        // گرفتن عناصر DOM
         const addSceneForm = document.getElementById('add-scene-form');
         const sceneListDiv = document.getElementById('scene-list');
+        const hotspotListGroup = document.getElementById('hotspot-list-group');
+        const hotspotListDiv = document.getElementById('hotspot-list');
         const exportBtn = document.getElementById('export-btn');
         const hotspotModal = document.getElementById('hotspot-modal');
         const hotspotForm = document.getElementById('hotspot-form');
         const cancelHotspotBtn = document.getElementById('cancel-hotspot');
         const clickInstructionDiv = document.getElementById('click-instruction');
         const clickInstructionText = document.getElementById('click-instruction-text');
-        
-        // ** تغییر اصلی در اینجا شروع می‌شود **
+
+        function hasOwn(obj, key) {
+            return Object.prototype.hasOwnProperty.call(obj, key);
+        }
+
         addSceneForm.addEventListener('submit', (e) => {
             e.preventDefault();
             const sceneNameInput = document.getElementById('scene-name');
             const sceneImageInput = document.getElementById('scene-image');
-            const sceneKey = sceneNameInput.value.trim().replace(/\s+/g, '_');
-            
-            if (!sceneKey || tourConfig.scenes[sceneKey]) {
+
+            const title = sceneNameInput.value.trim();
+            const sceneKey = title.replace(/\s+/g, '_');
+
+            if (!sceneKey || hasOwn(tourConfig.scenes, sceneKey)) {
                 alert('نام صحنه تکراری است یا معتبر نیست!');
                 return;
             }
 
             const file = sceneImageInput.files[0];
             if (!file) {
-                alert('لطفا یک فایل عکس انتخاب کنید.');
+                alert('لطفاً یک فایل عکس انتخاب کنید.');
                 return;
             }
 
-            // به جای تبدیل به Base64، فقط مسیر نسبی را می‌سازیم
-            const panoramaPath = 'assets/' + file.name;
-            
+            previewUrls[sceneKey] = URL.createObjectURL(file);
+
             tourConfig.scenes[sceneKey] = {
-                title: sceneNameInput.value.trim(),
+                title: title,
                 type: 'equirectangular',
-                panorama: panoramaPath, // ذخیره مسیر نسبی به جای رشته Base64
+                panorama: 'assets/' + file.name,
                 hotSpots: []
             };
-            
+
             if (!tourConfig.default.firstScene) {
                 tourConfig.default.firstScene = sceneKey;
             }
-            tourConfig.default.autoLoad = true;
-            updateSceneList();
-            loadScene(sceneKey);
+
+            loadPreviewTour(sceneKey);
             addSceneForm.reset();
         });
-
-        // بقیه کدهای جاوا اسکریپت دقیقاً مانند قبل عمل می‌کنند و نیازی به تغییر ندارند.
-        // Pannellum می‌تواند آدرس نسبی را مستقیماً بخواند.
 
         function updateSceneList() {
             sceneListDiv.innerHTML = '';
             const sceneKeys = Object.keys(tourConfig.scenes);
+
             if (sceneKeys.length === 0) {
-                sceneListDiv.innerHTML = '<p>هنوز صحنه‌ای اضافه نشده است.</p>';
+                sceneListDiv.innerHTML = '<p style="color:#777; font-size:13px;">هنوز صحنه‌ای اضافه نشده است.</p>';
                 return;
             }
-            sceneKeys.forEach(key => {
+
+            sceneKeys.forEach((key) => {
                 const scene = tourConfig.scenes[key];
                 const item = document.createElement('div');
-                item.className = 'scene-list-item';
-                item.textContent = scene.title;
-                item.dataset.key = key;
+                item.className = 'list-item scene-list-item';
                 if (key === currentSceneKey) {
                     item.classList.add('active');
                 }
-                item.addEventListener('click', () => loadScene(key));
+
+                const titleSpan = document.createElement('span');
+                titleSpan.textContent = scene.title;
+                titleSpan.style.flexGrow = '1';
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'delete-btn';
+                delBtn.title = 'حذف صحنه';
+                delBtn.textContent = '×';
+                delBtn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    deleteScene(key);
+                });
+
+                item.addEventListener('click', () => loadPreviewTour(key));
+                item.appendChild(titleSpan);
+                item.appendChild(delBtn);
                 sceneListDiv.appendChild(item);
             });
         }
-        
-        function loadScene(key) {
-            currentSceneKey = key;
-            const sceneConfig = tourConfig.scenes[key];
-            if (viewer) {
-                viewer.destroy();
+
+        function updateHotspotList() {
+            if (!currentSceneKey || !hasOwn(tourConfig.scenes, currentSceneKey)) {
+                hotspotListGroup.style.display = 'none';
+                hotspotListDiv.innerHTML = '';
+                return;
             }
-            viewer = pannellum.viewer('panorama-preview', {
-                type: sceneConfig.type,
-                panorama: sceneConfig.panorama,
-                hotSpots: sceneConfig.hotSpots,
-                autoLoad: true,
-                hotSpotDebug: true
+
+            const hotSpots = tourConfig.scenes[currentSceneKey].hotSpots;
+            hotspotListGroup.style.display = 'block';
+            hotspotListDiv.innerHTML = '';
+
+            if (hotSpots.length === 0) {
+                hotspotListDiv.innerHTML = '<p style="color:#777; font-size:12px;">نقطه اتصالی در این صحنه ثبت نشده.</p>';
+                return;
+            }
+
+            hotSpots.forEach((hs) => {
+                const targetTitle = tourConfig.scenes[hs.sceneId] ? tourConfig.scenes[hs.sceneId].title : hs.sceneId;
+                const item = document.createElement('div');
+                item.className = 'list-item';
+
+                const labelSpan = document.createElement('span');
+                labelSpan.textContent = hs.text + ' ⬅ ' + targetTitle;
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'delete-btn';
+                delBtn.title = 'حذف نقطه اتصال';
+                delBtn.textContent = '×';
+                delBtn.addEventListener('click', () => deleteHotspot(hs.id));
+
+                item.appendChild(labelSpan);
+                item.appendChild(delBtn);
+                hotspotListDiv.appendChild(item);
             });
-            viewer.on('mousedown', (event) => {
-                 if (event.button !== 0) return;
-                 const coords = viewer.mouseEventToCoords(event);
-                 tempHotspotCoords = { pitch: coords[0], yaw: coords[1] };
-                 openHotspotModal();
-            });
-            updateSceneList();
+        }
+
+        function updateInstructions() {
+            const count = Object.keys(tourConfig.scenes).length;
+            if (!currentSceneKey || count === 0) {
+                clickInstructionDiv.style.display = 'none';
+                clickInstructionText.textContent = '';
+                return;
+            }
+
+            const title = tourConfig.scenes[currentSceneKey].title;
             clickInstructionDiv.style.display = 'block';
-            clickInstructionText.textContent = `شما در صحنه "${sceneConfig.title}" هستید. برای افزودن نقطه اتصال، روی تصویر کلیک کنید.`;
+
+            if (count < 2) {
+                clickInstructionDiv.textContent = 'حداقل یک صحنه دیگر اضافه کنید تا بتوانید نقطه اتصال بسازید.';
+                clickInstructionText.textContent = 'صحنه فعلی: «' + title + '» (برای اتصال، حداقل ۲ صحنه لازم است)';
+            } else {
+                clickInstructionDiv.textContent = 'برای افزودن نقطه اتصال، روی محل مورد نظر کلیک کنید (برای چرخش، تصویر را بکشید).';
+                clickInstructionText.textContent = 'در حال ویرایش صحنه: «' + title + '»';
+            }
+        }
+
+        function buildCleanScenes(forPreview) {
+            const cleanScenes = {};
+            Object.keys(tourConfig.scenes).forEach((key) => {
+                const s = tourConfig.scenes[key];
+                cleanScenes[key] = {
+                    title: s.title,
+                    type: s.type,
+                    panorama: forPreview ? (previewUrls[key] || s.panorama) : s.panorama,
+                    hotSpots: s.hotSpots.map((hs) => {
+                        const obj = {
+                            pitch: hs.pitch,
+                            yaw: hs.yaw,
+                            type: hs.type,
+                            text: hs.text,
+                            sceneId: hs.sceneId
+                        };
+                        if (forPreview) {
+                            obj.id = hs.id;
+                        }
+                        return obj;
+                    })
+                };
+            });
+            return cleanScenes;
+        }
+
+        function loadPreviewTour(targetKey) {
+            currentSceneKey = targetKey;
+
+            if (viewer) {
+                try {
+                    viewer.destroy();
+                } catch (err) {}
+                viewer = null;
+            }
+
+            if (!targetKey || !hasOwn(tourConfig.scenes, targetKey)) {
+                updateSceneList();
+                updateHotspotList();
+                updateInstructions();
+                return;
+            }
+
+            viewer = pannellum.viewer('panorama-preview', {
+                default: {
+                    firstScene: targetKey,
+                    autoLoad: true
+                },
+                scenes: buildCleanScenes(true)
+            });
+
+            viewer.on('mousedown', (event) => {
+                downX = event.clientX;
+                downY = event.clientY;
+            });
+
+            viewer.on('mouseup', (event) => {
+                if (event.button !== 0) return;
+
+                // جلوگیری از باز شدن مودال هنگام کشیدن تصویر
+                if (Math.hypot(event.clientX - downX, event.clientY - downY) > 6) return;
+
+                // جلوگیری از باز شدن مودال هنگام کلیک روی دکمه‌ها یا نقاط اتصال موجود
+                if (
+                    event.target.closest('.pnlm-hotspot-base') ||
+                    event.target.closest('.pnlm-controls-container') ||
+                    event.target.closest('.pnlm-ui')
+                ) {
+                    return;
+                }
+
+                if (Object.keys(tourConfig.scenes).length < 2) {
+                    return;
+                }
+
+                const coords = viewer.mouseEventToCoords(event);
+                tempHotspotCoords = { pitch: coords[0], yaw: coords[1] };
+                openHotspotModal();
+            });
+
+            viewer.on('scenechange', (newSceneId) => {
+                if (hasOwn(tourConfig.scenes, newSceneId)) {
+                    currentSceneKey = newSceneId;
+                    updateSceneList();
+                    updateHotspotList();
+                    updateInstructions();
+                }
+            });
+
+            updateSceneList();
+            updateHotspotList();
+            updateInstructions();
+        }
+
+        function deleteScene(key) {
+            if (!hasOwn(tourConfig.scenes, key)) return;
+
+            if (previewUrls[key]) {
+                URL.revokeObjectURL(previewUrls[key]);
+                delete previewUrls[key];
+            }
+
+            delete tourConfig.scenes[key];
+
+            // حذف تمام نقاط اتصالی که به این صحنه اشاره می‌کردند
+            Object.keys(tourConfig.scenes).forEach((sKey) => {
+                tourConfig.scenes[sKey].hotSpots = tourConfig.scenes[sKey].hotSpots.filter(
+                    (hs) => hs.sceneId !== key
+                );
+            });
+
+            const remainingKeys = Object.keys(tourConfig.scenes);
+            if (tourConfig.default.firstScene === key) {
+                tourConfig.default.firstScene = remainingKeys[0] || '';
+            }
+
+            if (currentSceneKey === key) {
+                loadPreviewTour(remainingKeys[0] || null);
+            } else {
+                loadPreviewTour(currentSceneKey);
+            }
+        }
+
+        function deleteHotspot(hotspotId) {
+            if (!currentSceneKey || !hasOwn(tourConfig.scenes, currentSceneKey)) return;
+
+            tourConfig.scenes[currentSceneKey].hotSpots =
+                tourConfig.scenes[currentSceneKey].hotSpots.filter((hs) => hs.id !== hotspotId);
+
+            if (viewer) {
+                try {
+                    viewer.removeHotSpot(hotspotId, currentSceneKey);
+                } catch (err) {
+                    loadPreviewTour(currentSceneKey);
+                }
+            }
+            updateHotspotList();
         }
 
         function openHotspotModal() {
             const targetSelect = document.getElementById('hotspot-target');
             targetSelect.innerHTML = '';
-            Object.keys(tourConfig.scenes).forEach(key => {
+
+            Object.keys(tourConfig.scenes).forEach((key) => {
                 if (key !== currentSceneKey) {
                     const option = document.createElement('option');
                     option.value = key;
@@ -188,62 +533,97 @@
                     targetSelect.appendChild(option);
                 }
             });
+
             if (targetSelect.options.length === 0) {
                 alert('باید حداقل دو صحنه داشته باشید تا بتوانید نقطه اتصال بسازید!');
                 return;
             }
+
             hotspotModal.style.display = 'flex';
+            document.getElementById('hotspot-text').focus();
         }
 
         function closeHotspotModal() {
             hotspotModal.style.display = 'none';
             hotspotForm.reset();
+            tempHotspotCoords = null;
         }
-        
+
         hotspotForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            const newHotspot = { ...tempHotspotCoords, type: 'scene', text: document.getElementById('hotspot-text').value, sceneId: document.getElementById('hotspot-target').value };
+            if (!tempHotspotCoords || !currentSceneKey) return;
+
+            const newHotspot = {
+                id: 'hs_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                pitch: tempHotspotCoords.pitch,
+                yaw: tempHotspotCoords.yaw,
+                type: 'scene',
+                text: document.getElementById('hotspot-text').value.trim(),
+                sceneId: document.getElementById('hotspot-target').value
+            };
+
             tourConfig.scenes[currentSceneKey].hotSpots.push(newHotspot);
-            loadScene(currentSceneKey);
+
+            if (viewer) {
+                viewer.addHotSpot({ ...newHotspot }, currentSceneKey);
+            }
+
+            updateHotspotList();
             closeHotspotModal();
         });
-        
+
         cancelHotspotBtn.addEventListener('click', closeHotspotModal);
 
         exportBtn.addEventListener('click', () => {
-            if (Object.keys(tourConfig.scenes).length === 0) {
+            const sceneKeys = Object.keys(tourConfig.scenes);
+            if (sceneKeys.length === 0) {
                 alert('ابتدا حداقل یک صحنه اضافه کنید!');
                 return;
             }
-            const finalConfig = JSON.stringify(tourConfig, null, 4);
-            const htmlTemplate = `
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>تور مجازی</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"/>
-    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"><\/script>
-    <style>
-        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
-        #panorama { width: 100vw; height: 100vh; }
-        .pnlm-hotspot-base .pnlm-tooltip { background-color: rgba(0, 0, 0, 0.7); color: white; border-radius: 5px; padding: 5px 10px; }
-    </style>
-</head>
-<body>
-    <div id="panorama"></div>
-    <script>
-        pannellum.viewer('panorama', ${finalConfig});
-    <\/script>
-</body>
-</html>`;
-            const blob = new Blob([htmlTemplate], { type: 'text/html' });
+
+            const exportData = {
+                default: {
+                    firstScene: tourConfig.default.firstScene || sceneKeys[0],
+                    autoLoad: true
+                },
+                scenes: buildCleanScenes(false)
+            };
+
+            const finalConfig = JSON.stringify(exportData, null, 4)
+                .replace(/<\/script>/gi, '<\\/script>');
+const htmlTemplate = [
+                '<!DOCTYPE html>',
+                '<html lang="fa" dir="rtl">',
+                '<' + 'head>',
+                '    <meta charset="UTF-8">',
+                '    <meta name="viewport" content="width=device-width, initial-scale=1.0">',
+                '    <title>تور مجازی</title>',
+                '    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"/>',
+                '    <' + 'script type="text/javascript" src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"><' + '/script>',
+                '    <style>',
+                '        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }',
+                '        #panorama { width: 100vw; height: 100vh; direction: ltr; }',
+                '        .pnlm-hotspot-base .pnlm-tooltip { background-color: rgba(0, 0, 0, 0.75); color: white; border-radius: 5px; padding: 5px 10px; }',
+                '        .pnlm-tooltip span { direction: rtl; font-family: Tahoma, sans-serif; }',
+                '    </style>',
+                '<' + '/head>',
+                '<' + 'body>',
+                '    <div id="panorama"></div>',
+                '    <' + 'script>',
+                '        pannellum.viewer(\'panorama\', ' + finalConfig + ');',
+                '    <' + '/script>',
+                '<' + '/body>',
+                '<' + '/html>'
+            ].join('\n');
+
+            const blob = new Blob([htmlTemplate], { type: 'text/html;charset=utf-8' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
             link.download = 'tour.html';
+            document.body.appendChild(link);
             link.click();
-            URL.revokeObjectURL(link.href);
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
         });
     </script>
 </body>
